@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id                  Int          @id @default(autoincrement())
+  fullName            String
+  email               String       @unique
+  password            String
+  role                Role         @default(USER)
+  subscriptionActive  Boolean      @default(true)
+  disabled            Boolean      @default(false)
+  deletedAt           DateTime?
+  createdAt           DateTime     @default(now())
+
+  // Weekly AI token tracking
+  weeklyTokenLimit    Int          @default(100000)
+  weeklyTokensUsed    Int          @default(0)
+  lastWeeklyResetAt   DateTime     @default(now())
+
+  subscription        Subscription?
+  chatbotMessages     ChatbotMessage[]
+  savedResponses      SavedResponse[]
+  
+  @@index([deletedAt])
+}
+
+model Subscription {
+  id        Int      @id @default(autoincrement())
+  plan      String
+  status    String
+  startAt   DateTime
+  endAt     DateTime
+
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model ChatbotMessage {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  role        String   @default("USER") // "USER" | "ASSISTANT"
+  messageType String   // "text" | "image"
+  contentText String?  @db.Text
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+  isFromAdmin Boolean  @default(false)
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+
+
+model SavedResponse {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  content       String   @db.Text
+  preview       String   @db.VarChar(200)
+  relatedPrompt String?  @db.VarChar(500)
+  messageId     Int      // Reference to original ChatbotMessage.id
+  createdAt     DateTime @default(now())
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([messageId])
+}

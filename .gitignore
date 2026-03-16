@@ -30,6 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# backup files — never commit these
+*.bak
+*.backup
+
+# runtime logs — generated at runtime, not source files
+/logs/
+
 # env files (can opt-in for committing if needed)
 .env*
 
@@ -39,3 +46,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
